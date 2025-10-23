@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, purchases, InsertPurchase, generatedKits, InsertGeneratedKit } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -89,4 +89,57 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// Purchase queries
+export async function createPurchase(purchase: InsertPurchase) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(purchases).values(purchase);
+  return result[0].insertId;
+}
+
+export async function getPurchaseById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(purchases).where(eq(purchases.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getUserPurchases(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(purchases).where(eq(purchases.userId, userId));
+}
+
+export async function updatePurchaseStatus(id: number, status: "pending" | "processing" | "completed" | "failed") {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(purchases).set({ status }).where(eq(purchases.id, id));
+}
+
+// Generated kit queries
+export async function createGeneratedKit(kit: InsertGeneratedKit) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(generatedKits).values(kit);
+  return result[0].insertId;
+}
+
+export async function getKitByPurchaseId(purchaseId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(generatedKits).where(eq(generatedKits.purchaseId, purchaseId)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getUserKits(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(generatedKits).where(eq(generatedKits.userId, userId));
+}
